@@ -1,0 +1,77 @@
+Create a Python implementation for BioBERT-based knowledge graph filtering and path generation with the following specifications:
+
+1. SETUP:
+   - Clone BioBERT: git clone https://github.com/dmis-lab/biobert.git
+   - Install: pip install transformers torch pandas networkx numpy scipy
+   - Use BioBERT model: "dmis-lab/biobert-v1.1" from Hugging Face
+
+2. REQUIRED FUNCTIONS:
+
+   A. filter_nodes_by_threshold(kg_df, term, thresholds=[0.96, 0.9, 0.5, 0])
+      - Filter nodes by BioBERT embedding similarity
+      - Return counts by category: Disease, Drugs, Protein, Anatomy, Phenotype
+      - Output format matching Table 1.1:
+        {
+          0.96: {'Disease': 2, 'Drugs': 0, 'Protein': 0, 'Anatomy': 0, 'Phenotype': 1},
+          0.9: {'Disease': 1459, 'Drugs': 132, ...},
+          ...
+        }
+
+   B. get_top_similar_nodes(kg_df, term, node_type, top_k=5)
+      - Return top-k nodes with similarity scores
+      - Example output for Disease: [('hypertension', 0.9704), ('hypertensive disorder', 0.9624)]
+      - Show similarity range for each category (e.g., "Disease: 0.74 - 0.97")
+
+   C. generate_similarity_driven_paths(kg_df, seed_node, filtered_nodes, max_depth=3)
+      - Use similarity-driven DFS (only explore nodes above threshold)
+      - Track paths by depth with statistics:
+        - Total paths: count
+        - Unique paths: count  
+        - Paths with duplicates: count (where x,y and y,x exist with different sources)
+      - Output format matching Table 2.1:
+        {
+          1: {'total': 872, 'unique': 435, 'with_duplicates': 436},
+          2: {'total': 881112, 'unique': 440274, 'with_duplicates': 6858},
+          3: {'total': 3084464, 'unique': 1541000, 'with_duplicates': 16263}
+        }
+
+   D. filter_duplicate_paths(paths, kg_df)
+      - Remove duplicates where (x,y) and (y,x) exist with different sources
+      - Example: Path from Drugbank (x,y) vs same path from Mondogroup (y,x)
+      - Return deduplicated paths and statistics
+
+3. NODE TYPE MAPPING:
+   - 'drug' → 'Drugs'
+   - 'gene/protein' → 'Protein'  
+   - 'anatomy' → 'Anatomy'
+   - 'disease' → 'Disease'
+   - 'effect/phenotype' → 'Phenotype'
+
+4. EDGE TYPES (7 types):
+   - indication, contraindication, drug_effect, disease_phenotype_positive, 
+   - phenotype_phenotype, drug_drug, disease_disease
+
+5. IMPLEMENTATION REQUIREMENTS:
+   - Use parallel embeddings: Generate 5 separate embedding lists (one per category)
+   - Calculate cosine similarity between term embedding and node embeddings
+   - Process nodes in batches for performance
+   - Use DFS that only explores nodes in filtered_nodes set
+   - Track edge sources (x_source, y_source) for duplicate detection
+   - Path format: "node1 -> relation -> node2 -> relation -> node3"
+
+6. TEST CASES:
+   - Term "Hypertensive": Should match Table 1.1 results
+   - Term "Glaucoma": Should match Table 1.1 (Glaucoma) results  
+   - Paths for "Hypertension": Should match Table 2.1 statistics
+   - Paths for "Glaucoma": Should match Table 2.2 statistics
+
+7. OUTPUT FORMAT:
+   - Print threshold tables matching exact format shown
+   - Show top similar nodes with similarity scores
+   - Print path statistics by depth matching Table 2.1/2.2 format
+
+Create the implementation in a file called `biobert_kg_filtering.py` with all functions, proper error handling, and documentation.
+
+
+
+
